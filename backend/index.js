@@ -8,6 +8,9 @@ const dotenv = require("dotenv");
 const Student = require("./models/Student");
 const auth = require("./middleware/auth");
 
+// ✅ NEW IMPORT
+const Grievance = require("./models/Grievance");
+
 dotenv.config();
 
 const app = express();
@@ -20,8 +23,12 @@ mongoose.connect(process.env.MONGO_URI)
 .catch(err => console.log(err));
 
 /*
-REGISTER API
+========================
+AUTH APIs
+========================
 */
+
+// REGISTER
 app.post("/api/register", async (req, res) => {
     try {
         const { name, email, password, course } = req.body;
@@ -56,9 +63,7 @@ app.post("/api/register", async (req, res) => {
     }
 });
 
-/*
-LOGIN API
-*/
+// LOGIN
 app.post("/api/login", async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -98,8 +103,12 @@ app.post("/api/login", async (req, res) => {
 });
 
 /*
-UPDATE PASSWORD
+========================
+STUDENT UPDATE APIs
+========================
 */
+
+// UPDATE PASSWORD
 app.put("/api/update-password", auth, async (req, res) => {
     try {
         const { oldPassword, newPassword } = req.body;
@@ -129,9 +138,7 @@ app.put("/api/update-password", auth, async (req, res) => {
     }
 });
 
-/*
-UPDATE COURSE
-*/
+// UPDATE COURSE
 app.put("/api/update-course", auth, async (req, res) => {
     try {
         const { course } = req.body;
@@ -150,6 +157,81 @@ app.put("/api/update-course", auth, async (req, res) => {
         res.status(500).json({
             message: error.message
         });
+    }
+});
+
+/*
+========================
+GRIEVANCE APIs
+========================
+*/
+
+// CREATE
+app.post("/api/grievances", auth, async (req, res) => {
+    try {
+        const grievance = await Grievance.create({
+            ...req.body,
+            userId: req.student.id
+        });
+        res.json(grievance);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// GET ALL
+app.get("/api/grievances", auth, async (req, res) => {
+    try {
+        const data = await Grievance.find({ userId: req.student.id });
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// GET BY ID
+app.get("/api/grievances/:id", auth, async (req, res) => {
+    try {
+        const data = await Grievance.findById(req.params.id);
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// UPDATE
+app.put("/api/grievances/:id", auth, async (req, res) => {
+    try {
+        const data = await Grievance.findByIdAndUpdate(
+            req.params.id,
+            req.body,
+            { new: true }
+        );
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// DELETE
+app.delete("/api/grievances/:id", auth, async (req, res) => {
+    try {
+        await Grievance.findByIdAndDelete(req.params.id);
+        res.json({ message: "Deleted Successfully" });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// SEARCH
+app.get("/api/grievances/search/:title", auth, async (req, res) => {
+    try {
+        const data = await Grievance.find({
+            title: { $regex: req.params.title, $options: "i" }
+        });
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 });
 
